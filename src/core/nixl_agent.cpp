@@ -235,17 +235,21 @@ nixlAgent::getPluginParams (const nixl_backend_t &type,
     auto plugin_handle = plugin_manager.getPlugin(type);
 
     if (plugin_handle) {
+	    std::cout << "the type plugin " << type << " has already been loaded" << std::endl;
       // If the plugin is already loaded, get options directly
         params = plugin_handle->getBackendOptions();
         mems   = plugin_handle->getBackendMems();
         return NIXL_SUCCESS;
     }
+    std::cout << "the type plugin " << type << " has not already been loaded" << std::endl;
 
     // If plugin isn't loaded yet, try to load it temporarily
     plugin_handle = plugin_manager.loadPlugin(type);
     if (plugin_handle) {
         params = plugin_handle->getBackendOptions();
         mems   = plugin_handle->getBackendMems();
+
+	std::cout << "Params and mems shd have been set now" << std::endl;
 
         NIXL_LOCK_GUARD(data->lock);
 
@@ -290,9 +294,11 @@ nixlAgent::createBackend(const nixl_backend_t &type,
     NIXL_LOCK_GUARD(data->lock);
     // Registering same type of backend is not supported, unlikely and prob error
     if (data->backendEngines.count(type) != 0) {
+	    std::cout << "nandu printing backend already created, NIXL_ERR_INVALID_PARAM RETURNED" << std::endl;
         NIXL_ERROR_FUNC << "backend already created for type '" << type << "'";
         return NIXL_ERR_INVALID_PARAM;
     }
+    std::cout << "data->backendEngins.count(type): " << (data->backendEngines.count(type)) << std::endl;
 
     // Check if the plugin is in an illegal combination with another plugin backend already created
     for (const auto &combination : illegal_plugin_combinations) {
@@ -315,6 +321,14 @@ nixlAgent::createBackend(const nixl_backend_t &type,
     init_params.pthrDelay = data->config.pthrDelay;
     init_params.syncMode = data->config.syncMode;
     init_params.enableTelemetry_ = data->telemetry_ != nullptr;
+    std::cout << "init_params.localAgent: " << init_params.localAgent << std::endl;
+    std::cout << "init_params.type: " << init_params.type << std::endl;
+    std::cout << "init_params.customParams: " << init_params.customParams << std::endl;
+    std::cout << "init_params.enableProgTh: " << init_params.enableProgTh << std::endl;
+    std::cout << "init_params.pthrDelay: " << init_params.pthrDelay << std::endl;
+    //std::cout << "init_params.syncMode: " << init_params.syncMode << std::endl;
+    std::cout << "init_params.enableTelemetry_: " << init_params.enableTelemetry_ << std::endl;
+    std::cout << "init_params has its values been set to something or the other" << std::endl;
 
     // First, try to load the backend as a plugin
     auto& plugin_manager = nixlPluginManager::getInstance();
@@ -322,6 +336,7 @@ nixlAgent::createBackend(const nixl_backend_t &type,
 
     if (plugin_handle) {
         // Plugin found, use it to create the backend
+	    std::cout << "plugin_handle shd have created the backedn using type" << (type) << " and has used the init_params itself" << std::endl;
         backend = plugin_handle->createEngine(&init_params);
     } else {
         NIXL_ERROR_FUNC << "unsupported backend '" << type << "'";
@@ -329,6 +344,7 @@ nixlAgent::createBackend(const nixl_backend_t &type,
     }
 
     if (backend) {
+	    std::cout << "inside the backend if condition " << std::endl;
         if (backend->getInitErr()) {
             delete backend;
             NIXL_ERROR_FUNC << "backend initialization error for '" << type << "'";
@@ -336,6 +352,7 @@ nixlAgent::createBackend(const nixl_backend_t &type,
         }
 
         if (backend->supportsRemote()) {
+		std::cout << "backend type: " << (type) << " supports remote resulted in true" << std::endl;
             if (!backend->supportsNotif()) {
                 delete backend;
                 NIXL_ERROR_FUNC << "backend '" << type << "' supportsRemote but not notifications";
@@ -351,8 +368,10 @@ nixlAgent::createBackend(const nixl_backend_t &type,
             }
             data->connMD[type] = str;
         }
+	std::cout << "just after the if backend->supportsRemote() " << std::endl;
 
         if (backend->supportsLocal()) {
+		std::cout << "backend type: " << (type) << " supportsLocal() is true" << std::endl;
             ret = backend->connect(data->name);
 
             if (NIXL_SUCCESS != ret) {
@@ -363,6 +382,7 @@ nixlAgent::createBackend(const nixl_backend_t &type,
                 return ret;
             }
         }
+	std::cout << "just after the if backedn->supportsLocal() " << std::endl;
 
         bknd_hndl = new nixlBackendH(backend);
         if (!bknd_hndl) {
@@ -416,6 +436,7 @@ nixlAgent::registerMem(const nixl_reg_dlist_t &descs,
     backend_list_t* backend_list;
     nixl_status_t   ret;
     unsigned int    count = 0;
+    std::cout<< "nixlAgent::registerMem being executed rn ***************************" << std::endl;
 
     NIXL_LOCK_GUARD(data->lock);
     if (!extra_params || extra_params->backends.size() == 0) {
@@ -428,6 +449,7 @@ nixlAgent::registerMem(const nixl_reg_dlist_t &descs,
         backend_list = new backend_list_t();
         for (auto & elm : extra_params->backends)
             backend_list->push_back(elm->engine);
+	std::cout << "nixlAgent::registerMem -> backend_list.size(): " << backend_list->size() << std::endl;
     }
 
     // Best effort, if at least one succeeds NIXL_SUCCESS is returned
@@ -438,15 +460,22 @@ nixlAgent::registerMem(const nixl_reg_dlist_t &descs,
         nixl_sec_dlist_t sec_descs(descs.getType());
         ret = data->memorySection->addDescList(descs, backend, sec_descs);
         if (ret == NIXL_SUCCESS) {
+		std::cout << "in the size being 1, ret has value NIXL_SUCCESS" << std::endl;
             if (backend->supportsLocal()) {
                 if (data->remoteSections.count(data->name) == 0)
+		{
+			std::cout << "data->remoteSections.count(data->name) is zero" << std::endl;
                     data->remoteSections[data->name] =
                           new nixlRemoteSection(data->name);
+		}
 
                 ret = data->remoteSections[data->name]->loadLocalData(
                                                         sec_descs, backend);
                 if (ret == NIXL_SUCCESS)
+		{
+			std::cout << "data->remoteSections[data->name]->loadLocalData(sec_descs, backend)" << std::endl;
                     count++;
+		}
                 else
                     data->memorySection->remDescList(descs, backend);
             } else {
@@ -456,7 +485,10 @@ nixlAgent::registerMem(const nixl_reg_dlist_t &descs,
     }
 
     if (extra_params && extra_params->backends.size() > 0)
+    {
+	    std::cout << "Deleted backend_list " << std::endl;
         delete backend_list;
+    }
 
     if (count > 0) {
         // sum all the sizes of the descriptors using std::accumulate

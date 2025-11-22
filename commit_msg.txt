@@ -1,0 +1,7 @@
+Added GDS Example code
+
+SendLocalMD()->getLocalMD() fails
+cause of error: 
+- data->connMD.size() = 0
+- gds_backend.h has 'supportsRemote()', 'supportsNotif()' return false only 'supportsLocal()' is true
+- In the '/src/code/nixl_agent.cpp', nixlAgent::createBackend() function has an if condition 'if(supportsRemote())' inside which it adds to the connMD but since supportsRemote() returns false, connMD size is always zero.

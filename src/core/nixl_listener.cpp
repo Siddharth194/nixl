@@ -677,8 +677,8 @@ nixlAgentData::loadConnInfo(const std::string &remote_name,
                             const nixl_backend_t &backend,
                             const nixl_blob_t &conn_info) {
     // New debug instrumentation to help trace NIXL_ERR_NOT_ALLOWED during MD load
-    std::cout << endl << "loadConnInfo called for remote='" << remote_name
-               << "' backend='" << backend << "' conn_info_len=" << conn_info.size() << endl;
+    std::cout << std::endl << "loadConnInfo called for remote='" << remote_name
+               << "' backend='" << backend << "' conn_info_len=" << conn_info.size() << std::endl;
 
     if (backendEngines.count(backend) == 0) {
         std::cout << "Agent " << name << " does not support a remote backend: " << backend;
@@ -697,19 +697,19 @@ nixlAgentData::loadConnInfo(const std::string &remote_name,
 
     nixlBackendEngine *eng = backendEngines[backend];
     if (!eng->supportsRemote()) {
-        std::cout << endl << backend << " does not support remote operations\n";
+        std::cout << std::endl << backend << " does not support remote operations\n";
         return NIXL_ERR_NOT_SUPPORTED;
     }
 
     const nixl_status_t ret = eng->loadRemoteConnInfo(remote_name, conn_info);
-    std::cout << endl << "Backend '" << backend << "' loadRemoteConnInfo returned "
+    std::cout << std::endl << "Backend '" << backend << "' loadRemoteConnInfo returned "
                << nixlEnumStrings::statusStr(ret) << " for remote='" << remote_name
-               << "' conn_info_len=" << conn_info.size() << endl;
+               << "' conn_info_len=" << conn_info.size() << std::endl;
 
     // If backend accepted the connection info, record it so we don't reload later.
     if (ret == NIXL_SUCCESS) 
     {
-        std::cout << "\nRemote Backends updated with record " << remote_name << endl;
+        std::cout << "\nRemote Backends updated with record " << remote_name << std::endl;
         remoteBackends[remote_name][backend] = conn_info;
     }
 
@@ -723,7 +723,7 @@ nixlAgentData::loadRemoteSections(const std::string &remote_name, nixlSerDes &sd
         remoteSections[remote_name] = new nixlRemoteSection(remote_name);
     }
 
-    std::cout << "Load Remote Sections called for " << remote_name << endl;
+    std::cout << "Load Remote Sections called for " << remote_name << std::endl;
 
     const nixl_status_t ret = remoteSections[remote_name]->loadRemoteData(&sd, backendEngines);
     // TODO: can be more graceful, if just the new MD blob was improper

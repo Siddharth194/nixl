@@ -54,8 +54,10 @@ nixlPluginHandle::~nixlPluginHandle() {
 
 nixlBackendEngine* nixlPluginHandle::createEngine(const nixlBackendInitParams* init_params) const {
     if (plugin_ && plugin_->create_engine) {
+	    std::cout << "nixlPluginHandle::createEngine returning from plugin_->create_engine(init_params)" << std::endl;
         return plugin_->create_engine(init_params);
     }
+    std::cout << "nixlPluginHandle::createEngine returning nullptr" << std::endl;
     return nullptr;
 }
 
@@ -121,6 +123,7 @@ std::shared_ptr<const nixlPluginHandle> nixlPluginManager::loadPluginFromPath(co
     void* handle = dlopen(plugin_path.c_str(), RTLD_NOW | RTLD_LOCAL);
 
     if (!handle) {
+	    std::cout << "nnadu failed to load plugin from " << plugin_path << ": " << dlerror() << std::endl;
         NIXL_ERROR << "Failed to load plugin from " << plugin_path << ": " << dlerror();
         return nullptr;
     }
@@ -141,6 +144,7 @@ std::shared_ptr<const nixlPluginHandle> nixlPluginManager::loadPluginFromPath(co
     // Call the initialization function
     nixlBackendPlugin* plugin = init();
     if (!plugin) {
+	    std::cout << "nandu pluging initialization failed for " << plugin_path << std::endl;
         NIXL_ERROR << "Plugin initialization failed for " << plugin_path;
         dlclose(handle);
         return nullptr;
@@ -158,6 +162,11 @@ std::shared_ptr<const nixlPluginHandle> nixlPluginManager::loadPluginFromPath(co
     // Create and store the plugin handle
     auto plugin_handle = std::make_shared<const nixlPluginHandle>(handle, plugin);
 
+    std::cout << std::endl;
+    std::cout << std::endl;
+    std::cout << "nandu printing loadPluginFromPath, returning proper plugin_handle from path: " << plugin_path << std::endl;
+    std::cout << std::endl;
+    std::cout << std::endl;
     return plugin_handle;
 }
 
@@ -169,6 +178,8 @@ void nixlPluginManager::loadPluginsFromList(const std::string& filename) {
     for (const auto& pair : plugins) {
         const std::string& name = pair.first;
         const std::string& path = pair.second;
+
+	std::cout << "nandu printing loadPluginsFromList: " << name << " and path: " << path << std::endl;
 
         auto plugin_handle = loadPluginFromPath(path);
         if (plugin_handle) {
@@ -353,16 +364,21 @@ std::shared_ptr<const nixlPluginHandle> nixlPluginManager::getPlugin(const nixl_
 
     auto it = loaded_plugins_.find(plugin_name);
     if (it != loaded_plugins_.end()) {
+	    std::cout << "getPlugin returning a non null pointer possibly, loaded_plugins_.size(): " << loaded_plugins_.size() << std::endl;
         return it->second;
     }
+    std::cout << "getPlugin returning null pointer" << std::endl;
     return nullptr;
 }
 
 nixl_b_params_t nixlPluginHandle::getBackendOptions() const {
     nixl_b_params_t params;
     if (plugin_ && plugin_->get_backend_options) {
+	    std::cout << "nandu printing: plugin_: " << plugin_ << std::endl;
+	    std::cout << "return plugin_->get_backend_options as implemented already" << std::endl;
         return plugin_->get_backend_options();
     }
+    std::cout << "empty params since not implemented yet" << std::endl;
     return params; // Return empty params if not implemented
 }
 
